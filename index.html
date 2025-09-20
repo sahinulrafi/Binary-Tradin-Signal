@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binary Trading Signals</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .signal-up {
+            background: linear-gradient(135deg, rgba(52, 211, 153, 0.1) 0%, rgba(52, 211, 153, 0.2) 100%);
+            border-left: 4px solid #10B981;
+        }
+        .signal-down {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.2) 100%);
+            border-left: 4px solid #EF4444;
+        }
+        .signal-neutral {
+            background: linear-gradient(135deg, rgba(156, 163, 175, 0.1) 0%, rgba(156, 163, 175, 0.2) 100%);
+            border-left: 4px solid #6B7280;
+        }
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .pair-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .pair-card {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                <div class="flex items-center">
+                    <i data-feather="trending-up" class="text-indigo-600 mr-2"></i>
+                    <h1 class="text-xl font-bold text-gray-900">Binary Trading Signals</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <span class="h-3 w-3 rounded-full bg-green-500 mr-2"></span>
+                        <span class="text-sm text-gray-600">Live Signals</span>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        <span id="current-time"></span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+            <!-- Signal Summary -->
+            <div class="mb-8 bg-white rounded-lg shadow p-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <h2 class="text-lg font-medium text-gray-900">1-Minute Binary Signals</h2>
+                        <p class="mt-1 text-sm text-gray-500">Signals based on multiple indicators (MACD, Bollinger Bands, RSI, etc.)</p>
+                    </div>
+                    <div class="mt-4 md:mt-0">
+                        <div class="flex space-x-4">
+                            <div class="text-center">
+                                <span class="text-2xl font-bold text-green-600" id="up-signals">0</span>
+                                <p class="text-xs text-gray-500">UP Signals</p>
+                            </div>
+                            <div class="text-center">
+                                <span class="text-2xl font-bold text-red-600" id="down-signals">0</span>
+                                <p class="text-xs text-gray-500">DOWN Signals</p>
+                            </div>
+                            <div class="text-center">
+                                <span class="text-2xl font-bold text-gray-600" id="total-pairs">0</span>
+                                <p class="text-xs text-gray-500">Total Pairs</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Forex Pairs Grid -->
+            <div class="mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">All Forex Pairs</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4" id="forex-pairs">
+                    <!-- Pairs will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Signal Details Modal -->
+            <div id="signal-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+                <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                    <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                        <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+                    </div>
+                    <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                    <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                            <div class="sm:flex sm:items-start">
+                                <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-pair-name">EUR/USD</h3>
+                                    <div class="mt-4">
+                                        <div id="signal-loading" class="flex justify-center items-center py-8">
+                                            <div class="loading-spinner h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full"></div>
+                                        </div>
+                                        <div id="signal-result" class="hidden">
+                                            <div class="flex justify-between items-center mb-4">
+                                                <div>
+                                                    <span class="text-sm font-medium text-gray-500">Current Price:</span>
+                                                    <span class="ml-2 text-lg font-bold" id="current-price">1.12345</span>
+                                                </div>
+                                                <div>
+                                                    <span class="px-3 py-1 rounded-full text-sm font-medium" id="signal-direction">UP</span>
+                                                </div>
+                                            </div>
+                                            <div class="bg-gray-50 p-4 rounded-lg">
+                                                <h4 class="text-sm font-medium text-gray-700 mb-2">Indicator Analysis</h4>
+                                                <div class="space-y-3">
+                                                    <div>
+                                                        <div class="flex justify-between text-sm">
+                                                            <span class="text-gray-600">MACD</span>
+                                                            <span class="font-medium" id="macd-indicator">Bullish</span>
+                                                        </div>
+                                                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 90%"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="flex justify-between text-sm">
+                                                            <span class="text-gray-600">Bollinger Bands</span>
+                                                            <span class="font-medium" id="bollinger-indicator">Bullish</span>
+                                                        </div>
+                                                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 85%"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="flex justify-between text-sm">
+                                                            <span class="text-gray-600">RSI</span>
+                                                            <span class="font-medium" id="rsi-indicator">Bullish</span>
+                                                        </div>
+                                                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 80%"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="flex justify-between text-sm">
+                                                            <span class="text-gray-600">Stochastic</span>
+                                                            <span class="font-medium" id="stochastic-indicator">Bullish</span>
+                                                        </div>
+                                                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 75%"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="flex justify-between text-sm">
+                                                            <span class="text-gray-600">Moving Averages</span>
+                                                            <span class="font-medium" id="ma-indicator">Bullish</span>
+                                                        </div>
+                                                        <div class="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+                                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 95%"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mt-4 bg-indigo-50 p-3 rounded-lg">
+                                                <div class="flex items-center">
+                                                    <i data-feather="alert-circle" class="text-indigo-600 mr-2"></i>
+                                                    <p class="text-sm text-indigo-700">
+                                                        <span id="confidence-level">90%</span> confidence in this signal. 
+                                                        Signal will remain valid for <span id="time-remaining">60</span> seconds.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                            <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm" id="confirm-trade">
+                                Confirm Trade
+                            </button>
+                            <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" id="close-modal">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize feather icons
+        feather.replace();
+        
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Forex pairs data
+        const forexPairs = [
+            'EUR/USD', 'USD/JPY', 'GBP/USD', 'AUD/USD', 'USD/CAD', 
+            'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY',
+            'AUD/JPY', 'EUR/AUD', 'EUR/CAD', 'EUR/CHF', 'EUR/NZD',
+            'GBP/AUD', 'GBP/CAD', 'GBP/CHF', 'GBP/NZD', 'AUD/CAD',
+            'AUD/CHF', 'AUD/NZD', 'CAD/CHF', 'CAD/JPY', 'CHF/JPY',
+            'NZD/JPY', 'USD/NOK', 'USD/SEK', 'USD/SGD', 'USD/ZAR'
+        ];
+
+        // Initialize pairs
+        const forexPairsContainer = document.getElementById('forex-pairs');
+        const totalPairsElement = document.getElementById('total-pairs');
+        const upSignalsElement = document.getElementById('up-signals');
+        const downSignalsElement = document.getElementById('down-signals');
+        
+        totalPairsElement.textContent = forexPairs.length;
+        
+        let upSignals = 0;
+        let downSignals = 0;
+        
+        // Generate random signals for demo
+        forexPairs.forEach(pair => {
+            const randomSignal = Math.random() > 0.5 ? 'up' : 'down';
+            if (randomSignal === 'up') upSignals++;
+            else downSignals++;
+            
+            const pairElement = document.createElement('div');
+            pairElement.className = `pair-card bg-white rounded-lg shadow p-4 cursor-pointer ${randomSignal === 'up' ? 'signal-up' : 'signal-down'}`;
+            pairElement.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span class="font-medium">${pair}</span>
+                    <span class="text-xs px-2 py-1 rounded ${randomSignal === 'up' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                        ${randomSignal === 'up' ? 'UP' : 'DOWN'}
+                    </span>
+                </div>
+                <div class="mt-2 text-sm text-gray-500">1-Minute Signal</div>
+            `;
+            
+            pairElement.addEventListener('click', () => openSignalModal(pair, randomSignal));
+            forexPairsContainer.appendChild(pairElement);
+        });
+        
+        upSignalsElement.textContent = upSignals;
+        downSignalsElement.textContent = downSignals;
+        
+        // Modal functionality
+        const modal = document.getElementById('signal-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const confirmTradeBtn = document.getElementById('confirm-trade');
+        const loadingElement = document.getElementById('signal-loading');
+        const resultElement = document.getElementById('signal-result');
+        
+        function openSignalModal(pair, signal) {
+            document.getElementById('modal-pair-name').textContent = pair;
+            loadingElement.classList.remove('hidden');
+            resultElement.classList.add('hidden');
+            modal.classList.remove('hidden');
+            
+            // Simulate analysis loading
+            setTimeout(() => {
+                loadingElement.classList.add('hidden');
+                resultElement.classList.remove('hidden');
+                
+                // Set signal details
+                const directionElement = document.getElementById('signal-direction');
+                directionElement.className = `px-3 py-1 rounded-full text-sm font-medium ${signal === 'up' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+                directionElement.textContent = signal === 'up' ? 'UP' : 'DOWN';
+                
+                // Set random price
+                const price = (1 + Math.random() * 0.5).toFixed(5);
+                document.getElementById('current-price').textContent = price;
+                
+                // Set indicators (80-90% confidence)
+                const indicators = ['macd-indicator', 'bollinger-indicator', 'rsi-indicator', 'stochastic-indicator', 'ma-indicator'];
+                indicators.forEach(indicator => {
+                    const randomConfidence = 80 + Math.floor(Math.random() * 11); // 80-90%
+                    const isBullish = signal === 'up';
+                    document.getElementById(indicator).textContent = isBullish ? 'Bullish' : 'Bearish';
+                    
+                    // Update progress bars (not implemented in this demo)
+                });
+                
+                // Set confidence level
+                const confidence = 80 + Math.floor(Math.random() * 11); // 80-90%
+                document.getElementById('confidence-level').textContent = `${confidence}%`;
+                
+                // Start countdown
+                let timeRemaining = 60;
+                document.getElementById('time-remaining').textContent = timeRemaining;
+                const countdown = setInterval(() => {
+                    timeRemaining--;
+                    document.getElementById('time-remaining').textContent = timeRemaining;
+                    if (timeRemaining <= 0) {
+                        clearInterval(countdown);
+                    }
+                }, 1000);
+                
+            }, 1500 + Math.random() * 1000); // 1.5-2.5 seconds delay
+        }
+        
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+        
+        confirmTradeBtn.addEventListener('click', () => {
+            alert('Trade confirmed!');
+            modal.classList.add('hidden');
+        });
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    </script>
+    <script>AOS.init();</script>
+</body>
+</html>
